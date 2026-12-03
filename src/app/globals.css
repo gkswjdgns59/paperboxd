@@ -1,26 +1,336 @@
 @import "tailwindcss";
 
+/* Light is the default. Dark is opt-in via the header toggle (data-theme). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f8f8f7;
+  --raised: #ffffff;
+  --fg: #17171a;
+  --muted: #6b6b6a;
+  /* Text tokens meet WCAG 2.2 AA (4.5:1) on bg, raised and chi-bg. */
+  --faint: #6f6f6e;
+  --line: #e4e4e2;
+  /* Form field borders: 3:1 non-text contrast (WCAG 1.4.11). */
+  --field: #8d8d8b;
+  --btn: #17171a;
+  --btn-fg: #f8f8f7;
+
+  /* CHI 2027 · Pittsburgh card */
+  --chi-bg: #f4f4f2;
+  --chi-fg: #1d1b16;
+  --chi-gold: #d99a00;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #111113;
+  --raised: #18181b;
+  --fg: #ecebe6;
+  --muted: #9a978f;
+  --faint: #86837c;
+  --line: #2a2a2e;
+  --field: #6a6863;
+  --btn: #ecebe6;
+  --btn-fg: #111113;
+
+  --chi-bg: #1a1813;
+  --chi-fg: #f1ead8;
+  --chi-gold: #f2b632;
+
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-btn: var(--btn);
+  --color-btn-fg: var(--btn-fg);
   --font-sans: var(--font-geist-sans);
+  --font-serif: var(--font-newsreader);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: color-mix(in srgb, var(--chi-gold) 35%, transparent);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+  }
+
+  /* Tailwind v4 resets buttons to the default arrow cursor; anything clickable gets the hand. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="switch"],
+  [role="option"],
+  summary,
+  select:not(:disabled),
+  label:has(> select),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  input[type="file"]:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* A panel is open: the page behind it stays put. */
+:root[data-locked] {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Loading: skeleton blocks, a top progress bar, a button spinner ── */
+.bone {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+.bone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fg) 6%, transparent), transparent);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+/* Fast pages never flash a skeleton: it fades in only after a beat. */
+.skeleton-page {
+  animation: fadein 0.25s ease 0.12s both;
+}
+
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 2px;
+  pointer-events: none;
+}
+.nav-progress > span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  background: var(--chi-gold);
+  transform: scaleX(0);
+  opacity: 0;
+}
+.nav-progress[data-state="loading"] > span {
+  opacity: 1;
+  /* Creeps towards the end but never gets there until the page arrives. */
+  animation: nav-creep 12s cubic-bezier(0.1, 0.7, 0.2, 1) 0.1s forwards;
+}
+.nav-progress[data-state="done"] > span {
+  transform: scaleX(1);
+  opacity: 0;
+  transition:
+    transform 0.2s ease,
+    opacity 0.3s ease 0.2s;
+}
+@keyframes nav-creep {
+  from {
+    transform: scaleX(0.04);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone::after {
+    display: none;
+  }
+  .spinner {
+    animation-duration: 1.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .nav-progress[data-state="loading"] > span {
+    animation: none;
+    transform: scaleX(0.6);
+  }
+}
+
+/* ── Favorite Four page = the card. CHI '27 tints the whole page. ── */
+:root[data-card="chi"] {
+  --bg: #2a3d6d;
+  --raised: #33497f;
+  --fg: #fbf6ea;
+  --muted: #bcc6e0;
+  --faint: #b4bed9;
+  --field: #a1aac6;
+  --line: rgb(255 255 255 / 0.16);
+  --btn: #f4b638;
+  --btn-fg: #1f2d55;
+  color-scheme: dark;
+}
+:root[data-theme="dark"][data-card="chi"] {
+  --bg: #1c2a4f;
+  --raised: #25365f;
+}
+
+:root[data-card="chi"] .source-label {
+  color: #f4b638;
+}
+
+/* ── Card pages: the whole card fits the visible screen, nothing scrolls. ── */
+:root[data-card] {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.card-stage {
+  height: calc(100vh - 3.5rem); /* older browsers */
+  height: calc(100dvh - 3.5rem);
+}
+.card-foot {
+  height: 6.75rem;
+}
+.card-skyline {
+  height: 2.9rem;
+}
+@media (min-width: 640px) {
+  .card-foot {
+    height: 9rem;
+  }
+  .card-skyline {
+    height: 5.5rem;
+  }
+}
+/* Short screens (small phones, landscape): a lower skyline leaves room for the posters. */
+@media (max-height: 600px) {
+  .card-foot {
+    height: 5.75rem;
+  }
+  .card-skyline {
+    height: 1.9rem;
+  }
+}
+
+/* Poster size comes from the space left: 2×2 on phones, 1×4 above. Rows above
+   the posters (top row 2rem + title + gap) are fixed, so their height is known. */
+.card-area {
+  container-type: size;
+}
+.card-body {
+  container-type: inline-size;
+  --chrome: 4.75rem;
+  --g: 0.625rem;
+  /* 2×2 of 2:3 posters: height = 1.5 × width − 0.5 × gap */
+  width: min(100cqw, (100cqh - var(--chrome) + var(--g) / 2) * 2 / 3);
+}
+/* The title shrinks with the card on short phones instead of being cut off. */
+.card-title {
+  font-size: clamp(13px, 7.4cqi, 22px);
+}
+.four-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--g);
+  width: 100%;
+}
+@media (min-width: 640px) {
+  .card-body {
+    --chrome: 6rem;
+    --g: 1rem;
+    /* 1×4: height = 1.5 × (width − 3 × gap) / 4 */
+    width: min(100cqw, 60rem, (100cqh - var(--chrome)) * 8 / 3 + 3 * var(--g));
+  }
+  .four-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .card-title {
+    font-size: 2.25rem;
+  }
+}
+
+@keyframes pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@keyframes toast {
+  0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+  10%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(4px); }
+}
+
+/* Panels slide up. */
+dialog.panel[open] {
+  animation: panel-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes panel-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
 }

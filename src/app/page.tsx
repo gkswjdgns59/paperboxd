@@ -1,69 +1,127 @@
-import Image from "next/image";
+import SiteFooter from "@/components/SiteFooter";
+import Link from "next/link";
+import ListCard from "@/components/ListCard";
+import PosterFrame from "@/components/PosterFrame";
+import { popularPapers, recentLists } from "@/lib/lists";
+import { CHI_PAPERS } from "@/lib/papers";
+import { getPaper } from "@/lib/get-paper";
+import { readPosters, recentPosterIds } from "@/lib/posters";
+import { hash } from "@/lib/seed";
+import { toSummary, type PaperSummary } from "@/lib/types";
 
-export default function Home() {
+// Rotating CHI papers, used to top up "Now showing" while few posters exist.
+function shelf(n: number) {
+  const day = new Date().toISOString().slice(0, 10);
+  return [...CHI_PAPERS].sort((a, b) => hash(a.id + day) - hash(b.id + day)).slice(0, n);
+}
+
+/** "Now showing": the newest film posters, topped up with CHI papers. */
+async function nowShowing(n: number): Promise<PaperSummary[]> {
+  const ids = await recentPosterIds(n);
+  const made = (await Promise.all(ids.map((id) => getPaper(id).catch(() => null))))
+    .filter((p): p is NonNullable<typeof p> => !!p)
+    .map(toSummary);
+  const seen = new Set(made.map((p) => p.id));
+  const extra = shelf(n * 2).filter((p) => !seen.has(p.id)).map(toSummary);
+  return [...made, ...extra].slice(0, n);
+}
+
+function SectionHead({ id, title, href }: { id: string; title: string; href?: string }) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="flex items-baseline justify-between border-t border-line pt-4">
+      <h2 id={id} className="text-sm font-medium">
+        {title}
+      </h2>
+      {href && (
+        <Link href={href} className="text-sm text-muted transition-colors hover:text-fg">
+          See all
+        </Link>
+      )}
     </div>
+  );
+}
+
+export default async function Home() {
+  const [papers, popular, lists] = await Promise.all([nowShowing(10), popularPapers(5), recentLists(3)]);
+  const posters = await readPosters([
+    ...papers.map((p) => p.id),
+    ...popular.map((r) => r.paper.id),
+    ...lists.flatMap((l) => l.papers.map((p) => p.id)),
+  ]);
+  return (
+    <>
+    <div className="mx-auto w-full max-w-5xl px-5">
+      <section className="mx-auto flex flex-col items-center pb-16 pt-16 text-center sm:pb-24 sm:pt-28">
+        <h1 className="whitespace-nowrap font-serif text-[clamp(26px,7.4vw,60px)] leading-[1.05] tracking-[-0.02em]">
+          Your four favorite papers
+        </h1>
+        <p className="mt-4 whitespace-nowrap text-[clamp(13px,3.7vw,17px)] text-muted">
+          Pick four papers. Share them as film posters.
+        </p>
+        <Link
+          href="/build"
+          className="mt-8 rounded-full bg-btn px-5 py-2.5 text-sm font-medium text-btn-fg transition-[opacity,transform] hover:opacity-85 active:scale-[0.97]"
+        >
+          Make your Favorite Four
+        </Link>
+      </section>
+
+      <section id="now-showing" aria-labelledby="shelf-h" className="mb-14">
+        <div className="flex items-baseline justify-between border-t border-line pt-4">
+          <h2 id="shelf-h" className="text-sm font-medium">
+            Now showing
+          </h2>
+        </div>
+        <ul className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-5 sm:gap-4">
+          {papers.map((p) => (
+            <li key={p.id}>
+              <Link href={`/paper/${p.id}`} className="group block">
+                <div className="transition-transform duration-300 group-hover:-translate-y-1">
+                  <PosterFrame paper={p} poster={posters[p.id] ?? { status: "none" }} />
+                </div>
+                <p className="mt-2 line-clamp-2 text-[13px] leading-snug text-muted group-hover:text-fg">{p.title}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {popular.length > 0 && (
+        <section aria-labelledby="popular-h" className="mb-14">
+          <SectionHead id="popular-h" title="Popular" href="/popular" />
+          <ol className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-5 sm:gap-4">
+            {popular.map((r, i) => (
+              <li key={r.paper.id} className={i > 2 ? "max-sm:hidden" : ""}>
+                <Link href={`/paper/${r.paper.id}`} className="group block">
+                  <div className="transition-transform duration-300 group-hover:-translate-y-1">
+                    <PosterFrame paper={r.paper} poster={posters[r.paper.id] ?? { status: "none" }} />
+                  </div>
+                  <p className="mt-2 line-clamp-2 text-[13px] leading-snug text-muted group-hover:text-fg">
+                    <span className="tabular-nums text-fg">{i + 1}</span> {r.paper.title}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {lists.length > 0 && (
+        <section aria-labelledby="lists-h" className="mb-14">
+          <SectionHead id="lists-h" title="Recent lists" href="/explore" />
+          <ul className="mt-5 grid grid-cols-1 gap-x-6 gap-y-8 min-[480px]:grid-cols-2 lg:grid-cols-3">
+            {lists.map((l) => (
+              <li key={l.id}>
+                <ListCard list={l} posters={posters} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+
+    </div>
+    <SiteFooter />
+    </>
   );
 }

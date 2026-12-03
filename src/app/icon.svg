@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="240 260 720 760"><g style="isolation:isolate"><rect x="300" y="410" width="560" height="560" rx="80" transform="rotate(-8 580 690)" fill="#adb0b6" />
+    <path d="M440 288H727L930 487V857Q930 932 855 932H440Q365 932 365 857V363Q365 288 440 288Z" fill="#fdfdfd" stroke="#dcdde0" stroke-width="3" />
+    <path d="M727 288V437Q727 487 777 487H930Z" fill="#adb0b6" />
+    <g style="mix-blend-mode:multiply">
+      <circle cx="511" cy="674" r="107" fill="#e5484d" />
+      <circle cx="645" cy="674" r="107" fill="#f5b12a" style="mix-blend-mode:multiply" />
+      <circle cx="782" cy="674" r="107" fill="#1f5bc4" style="mix-blend-mode:multiply" />
+    </g></g></svg>
