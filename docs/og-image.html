@@ -1,9 +1,9 @@
 <!doctype html>
-<!-- Source for src/app/opengraph-image.jpg (the link-preview thumbnail). Render at 2x, then save as JPEG:
+<!-- Source for src/app/opengraph-image.jpg (the link-preview thumbnail). Render at 2x, scale to the standard 1200x630 (kept small for chat-app previews), save as JPEG:
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
     --window-size=1200,630 --force-device-scale-factor=2 --virtual-time-budget=8000 \
     --screenshot=og.png docs/og-image.html
-  sips -s format jpeg -s formatOptions 88 og.png --out src/app/opengraph-image.jpg -->
+  sips -z 630 1200 og.png && sips -s format jpeg -s formatOptions 85 og.png --out src/app/opengraph-image.jpg -->
 <html lang="en"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=block" rel="stylesheet">
 <style>
