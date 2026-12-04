@@ -21,9 +21,21 @@ const newsreader = Newsreader({
 });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+const description = "Pick the four papers that shaped you. Each one becomes a movie poster. Share your Favorite Four.";
+
 export const metadata: Metadata = {
+  // Link previews (Slack, X, iMessage) need an absolute og:image URL. Previews keep their own host.
+  metadataBase: new URL("https://paperboxd-chi27.vercel.app"),
   title: "Paperboxd — your Favorite Four papers",
-  description: "Pick the four papers that shaped you. Each one becomes a movie poster. Share your Favorite Four.",
+  description,
+  // The image itself comes from app/opengraph-image.jpg (source: docs/og-image.html).
+  openGraph: {
+    type: "website",
+    siteName: "Paperboxd",
+    title: "Paperboxd — your Favorite Four papers",
+    description,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
